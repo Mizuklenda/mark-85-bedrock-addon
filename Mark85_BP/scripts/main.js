@@ -11,10 +11,19 @@ const RESISTANCE_AMPLIFIER = 2; // Resistência III
 const EFFECT_DURATION_TICKS = 40;
 const FALL_DURATION_TICKS = 30;
 const FLIGHT_TAG = "imb_mark85_active";
+const ANIM_CONTROLLER = "imb_mark85_flight";
 
-// Controle por jogador (em memória) para evitar spam de comandos
-const mayflyState = new Map(); // player.id -> "supported" | "unsupported"
-const flightEnabled = new Map(); // player.id -> boolean
+// Velocidades ajustadas para voo rápido estilo Homem de Ferro
+const FLY_FORWARD_SPEED = 1.05;     // Segurando Pular no ar
+const FLY_SPRINT_SPEED = 1.85;      // Correndo no ar (turbo)
+const FLY_UP_BOOST = 0.62;          // Sustentação mínima ao segurar Pular
+const FLY_UP_MAX = 1.15;            // Subida máxima ao olhar para cima + Pular
+const FLY_DESCEND_GLIDE = 0.18;     // Deslocamento horizontal leve ao pousar
+
+// Estado em memória por jogador
+const mayflyState = new Map();       // player.id -> "supported" | "unsupported"
+const flightEnabled = new Map();     // player.id -> boolean
+const flyingAnimActive = new Map();  // player.id -> boolean
 const tickCounter = { value: 0 };
 
 function isWearingMark85(player) {
@@ -50,11 +59,36 @@ function trySetMayfly(player, enable) {
   }
 }
 
+function setFlightAnimation(player, shouldFly) {
+  const id = player.id;
+  const wasFlying = flyingAnimActive.get(id) === true;
+  if (shouldFly === wasFlying) return;
+
+  flyingAnimActive.set(id, shouldFly);
+  try {
+    if (shouldFly) {
+      player.playAnimation("animation.mark_85.flying", {
+        controller: ANIM_CONTROLLER,
+        blendOutTime: 0.22,
+        stopExpression: "query.is_on_ground || query.is_in_water || query.is_riding",
+      });
+    } else {
+      player.playAnimation("animation.mark_85.idle", {
+        controller: ANIM_CONTROLLER,
+        blendOutTime: 0.2,
+        stopExpression: "1",
+      });
+    }
+  } catch {
+    // Fallback silencioso caso o cliente/versão não aceite playAnimation
+  }
+}
+
 function safeSpawnParticle(dimension, particleId, location) {
   try {
     dimension.spawnParticle(particleId, location);
   } catch {
-    // Ignora caso o chunk não esteja carregado ou a partícula esteja indisponível
+    // Ignora caso o chunk não esteja carregado
   }
 }
 
@@ -64,53 +98,48 @@ function spawnThrusterParticles(player, isBoosting) {
   const rot = player.getRotation();
   const yawRad = (rot.y * Math.PI) / 180;
 
-  // Vetores unitários no plano horizontal (frente e direita do jogador no Bedrock)
+  // Vetores unitários no plano horizontal
   const fwdX = -Math.sin(yawRad);
   const fwdZ = Math.cos(yawRad);
   const rightX = -Math.cos(yawRad);
   const rightZ = -Math.sin(yawRad);
 
-  // Offset lateral para pés e mãos
-  const footSpread = 0.2;
-  const handSpread = 0.42;
-  const behindFoot = 0.12;
-  const behindHand = 0.15;
+  // Propulsores posicionados atrás/abaixo do corpo horizontalizado
+  const footSpread = 0.22;
+  const handSpread = 0.44;
+  const backOffsetFoot = isBoosting ? 0.9 : 0.45;
+  const backOffsetHand = isBoosting ? 0.55 : 0.3;
 
   const leftFoot = {
-    x: loc.x - rightX * footSpread - fwdX * behindFoot,
-    y: loc.y + 0.05,
-    z: loc.z - rightZ * footSpread - fwdZ * behindFoot,
+    x: loc.x - rightX * footSpread - fwdX * backOffsetFoot,
+    y: loc.y + (isBoosting ? 0.55 : 0.15),
+    z: loc.z - rightZ * footSpread - fwdZ * backOffsetFoot,
   };
   const rightFoot = {
-    x: loc.x + rightX * footSpread - fwdX * behindFoot,
-    y: loc.y + 0.05,
-    z: loc.z + rightZ * footSpread - fwdZ * behindFoot,
+    x: loc.x + rightX * footSpread - fwdX * backOffsetFoot,
+    y: loc.y + (isBoosting ? 0.55 : 0.15),
+    z: loc.z + rightZ * footSpread - fwdZ * backOffsetFoot,
   };
   const leftHand = {
-    x: loc.x - rightX * handSpread - fwdX * behindHand,
-    y: loc.y + 0.85,
-    z: loc.z - rightZ * handSpread - fwdZ * behindHand,
+    x: loc.x - rightX * handSpread - fwdX * backOffsetHand,
+    y: loc.y + (isBoosting ? 0.95 : 0.8),
+    z: loc.z - rightZ * handSpread - fwdZ * backOffsetHand,
   };
   const rightHand = {
-    x: loc.x + rightX * handSpread - fwdX * behindHand,
-    y: loc.y + 0.85,
-    z: loc.z + rightZ * handSpread - fwdZ * behindHand,
+    x: loc.x + rightX * handSpread - fwdX * backOffsetHand,
+    y: loc.y + (isBoosting ? 0.95 : 0.8),
+    z: loc.z + rightZ * handSpread - fwdZ * backOffsetHand,
   };
 
-  // Fogo nos propulsores dos pés
+  // Fogo nos pés e brilho azul (repulsores Stark) nas mãos
   safeSpawnParticle(dim, "minecraft:basic_flame_particle", leftFoot);
   safeSpawnParticle(dim, "minecraft:basic_flame_particle", rightFoot);
-
-  // Brilho azul/ciano (repulsores Stark) nas mãos
   safeSpawnParticle(dim, "minecraft:blue_flame_particle", leftHand);
   safeSpawnParticle(dim, "minecraft:blue_flame_particle", rightHand);
 
-  // Fumaça intercalada para manter boa performance
-  if (isBoosting || tickCounter.value % 2 === 0) {
+  if (isBoosting || tickCounter.value % 3 === 0) {
     safeSpawnParticle(dim, "minecraft:basic_smoke_particle", leftFoot);
     safeSpawnParticle(dim, "minecraft:basic_smoke_particle", rightFoot);
-    safeSpawnParticle(dim, "minecraft:basic_smoke_particle", leftHand);
-    safeSpawnParticle(dim, "minecraft:basic_smoke_particle", rightHand);
   }
 }
 
@@ -118,54 +147,61 @@ function handleFallbackFlight(player) {
   const mode = getPlayerGameMode(player);
   if (mode === GameMode.Creative || mode === GameMode.Spectator) return false;
 
-  const isOnGround = player.isOnGround;
+  if (player.isOnGround) return false;
+
   const isJumping = player.isJumping;
   const isSneaking = player.isSneaking;
   const isSprinting = player.isSprinting;
   const view = player.getViewDirection();
 
-  if (isOnGround) {
-    return false;
-  }
-
-  // Evita dano de queda e dá planagem suave no ar
-  player.addEffect("slow_falling", FALL_DURATION_TICKS, {
-    amplifier: 0,
-    showParticles: false,
-  });
-
-  if (isJumping) {
-    // Propulsão para cima + avanço suave na direção do olhar
-    const forwardSpeed = isSprinting ? 0.62 : 0.34;
-    const verticalLift = Math.max(0.28, Math.min(0.65, 0.36 + view.y * 0.3));
+  if (isJumping && isSprinting) {
+    // Modo TURBO supersônico
+    const verticalLift = Math.max(0.35, Math.min(FLY_UP_MAX, 0.45 + view.y * 0.95));
     player.applyKnockback(
-      { x: view.x * forwardSpeed, z: view.z * forwardSpeed },
+      { x: view.x * FLY_SPRINT_SPEED, z: view.z * FLY_SPRINT_SPEED },
       verticalLift
     );
     return true;
   }
 
-  if (isSneaking) {
-    // Descida controlada para pouso suave
-    const glide = 0.08;
+  if (isJumping) {
+    // Subida + avanço rápido na direção do olhar
+    const verticalLift = Math.max(FLY_UP_BOOST, Math.min(FLY_UP_MAX, 0.65 + view.y * 0.55));
     player.applyKnockback(
-      { x: view.x * glide, z: view.z * glide },
-      -0.08
+      { x: view.x * FLY_FORWARD_SPEED, z: view.z * FLY_FORWARD_SPEED },
+      verticalLift
     );
-    return false;
+    return true;
   }
 
   if (isSprinting) {
-    // Voo horizontal rápido ao correr no ar
-    const cruiseSpeed = 0.72;
-    const levelLift = Math.max(0.08, Math.min(0.45, view.y * 0.42 + 0.1));
+    // Cruzeiro rápido horizontal na direção do olhar
+    const levelLift = Math.max(0.05, Math.min(0.85, view.y * 1.05 + 0.14));
     player.applyKnockback(
-      { x: view.x * cruiseSpeed, z: view.z * cruiseSpeed },
+      { x: view.x * FLY_SPRINT_SPEED, z: view.z * FLY_SPRINT_SPEED },
       levelLift
     );
     return true;
   }
 
+  if (isSneaking) {
+    // Descida controlada para pouso
+    player.addEffect("slow_falling", FALL_DURATION_TICKS, {
+      amplifier: 0,
+      showParticles: false,
+    });
+    player.applyKnockback(
+      { x: view.x * FLY_DESCEND_GLIDE, z: view.z * FLY_DESCEND_GLIDE },
+      -0.14
+    );
+    return false;
+  }
+
+  // Sem apertar boost: planagem segura sem dano de queda
+  player.addEffect("slow_falling", FALL_DURATION_TICKS, {
+    amplifier: 0,
+    showParticles: false,
+  });
   return false;
 }
 
@@ -177,7 +213,6 @@ function updatePlayer(player) {
   const wasActive = flightEnabled.get(id) === true;
 
   if (wearing) {
-    // Ativa resistência contínua sem partículas de poção atrapalhando a visão
     player.addEffect("resistance", EFFECT_DURATION_TICKS, {
       amplifier: RESISTANCE_AMPLIFIER,
       showParticles: false,
@@ -189,40 +224,54 @@ function updatePlayer(player) {
       const grantedMayfly = trySetMayfly(player, true);
       player.onScreenDisplay.setActionBar(
         grantedMayfly
-          ? "§bMark 85 Ativada §7— §eVoo (2x Pulo) & Resistência III"
-          : "§bMark 85 Ativada §7— §ePropulsores (Segure Pular) & Resistência III"
+          ? "§bMark 85 Ativada §7— §eVoo Rápido (2x Pulo / Correr) & Resistência III"
+          : "§bMark 85 Ativada §7— §eTurbo (Pular / Correr no ar) & Resistência III"
       );
     }
 
     const mode = getPlayerGameMode(player);
+    const airborne = !player.isOnGround && !player.isInWater;
     let isBoosting = false;
 
     if (mayflyState.get(id) === "supported") {
-      // Se tiver mayfly, evita dano de queda apenas caso esteja caindo fora do modo criativo
-      if (
-        !player.isOnGround &&
-        mode !== GameMode.Creative &&
-        mode !== GameMode.Spectator
-      ) {
-        isBoosting = player.isFlying || player.isSprinting;
+      if (airborne && mode !== GameMode.Creative && mode !== GameMode.Spectator) {
+        const view = player.getViewDirection();
+        if (player.isFlying && player.isSprinting) {
+          // Impulso extra mesmo no modo mayfly ao correr voando!
+          player.applyKnockback(
+            { x: view.x * 1.4, z: view.z * 1.4 },
+            Math.max(-0.2, Math.min(0.8, view.y * 0.9))
+          );
+          isBoosting = true;
+        } else {
+          isBoosting = player.isFlying;
+        }
       }
     } else {
       isBoosting = handleFallbackFlight(player);
     }
 
-    // Garante resistência a queda enquanto estiver voando/no ar com a armadura
-    if (!player.isOnGround && !player.isInWater) {
+    // Anima o JOGADOR + armadura juntos como um único corpo
+    const shouldPlayFlightPose = airborne && !player.isRiding;
+    setFlightAnimation(player, shouldPlayFlightPose);
+
+    if (airborne) {
+      // Remove slow_falling durante boost para nunca segurar a velocidade
+      if (isBoosting) {
+        try {
+          player.removeEffect("slow_falling");
+        } catch {}
+      }
       spawnThrusterParticles(player, isBoosting);
-    } else if (wasActive && player.isOnGround) {
+    } else {
       try {
         player.removeEffect("slow_falling");
-      } catch {
-        // Ignora se o efeito não estiver ativo
-      }
+      } catch {}
     }
   } else if (wasActive || player.hasTag(FLIGHT_TAG)) {
     flightEnabled.set(id, false);
     player.removeTag(FLIGHT_TAG);
+    setFlightAnimation(player, false);
 
     const mode = getPlayerGameMode(player);
     if (
@@ -236,9 +285,7 @@ function updatePlayer(player) {
     try {
       player.removeEffect("resistance");
       player.removeEffect("slow_falling");
-    } catch {
-      // Ignora caso não haja efeitos ativos
-    }
+    } catch {}
 
     player.onScreenDisplay.setActionBar("§7Mark 85 Desativada");
   }
@@ -247,6 +294,7 @@ function updatePlayer(player) {
 world.afterEvents.playerLeave.subscribe((event) => {
   mayflyState.delete(event.playerId);
   flightEnabled.delete(event.playerId);
+  flyingAnimActive.delete(event.playerId);
 });
 
 world.afterEvents.worldLoad.subscribe(() => {

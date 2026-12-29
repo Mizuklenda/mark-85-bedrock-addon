@@ -3,85 +3,47 @@
   "animations": {
     "animation.mark_85.idle": {
       "loop": true,
-      "animation_length": 2.0,
-      "bones": {
-        "head": {
-          "rotation": [0, 0, 0],
-          "position": [0, 0, 0]
-        },
-        "body": {
-          "rotation": [0, 0, 0],
-          "position": [0, 0, 0]
-        },
-        "rightArm": {
-          "rotation": [
-            "math.sin(query.anim_time * 180) * 1.5",
-            0,
-            2.5
-          ],
-          "position": [0, 0, 0]
-        },
-        "leftArm": {
-          "rotation": [
-            "-math.sin(query.anim_time * 180) * 1.5",
-            0,
-            -2.5
-          ],
-          "position": [0, 0, 0]
-        },
-        "rightLeg": {
-          "rotation": [0, 0, 0],
-          "position": [0, 0, 0]
-        },
-        "leftLeg": {
-          "rotation": [0, 0, 0],
-          "position": [0, 0, 0]
-        }
-      }
+      "animation_length": 1.0,
+      "bones": {}
     },
     "animation.mark_85.flying": {
       "loop": true,
       "animation_length": 1.0,
       "bones": {
-        "head": {
-          "rotation": [-18, 0, 0],
-          "position": [0, 0.5, -0.5]
-        },
-        "body": {
+        "root": {
           "rotation": [72, 0, 0],
-          "position": [0, 0, 0]
+          "position": [0, 8.3, 11.4]
+        },
+        "head": {
+          "rotation": [-66, 0, 0]
         },
         "rightArm": {
           "rotation": [
-            "82 + math.sin(query.anim_time * 360) * 2.0",
+            "6 + math.sin(query.anim_time * 360) * 1.5",
             0,
             10
-          ],
-          "position": [0, -0.5, 1.5]
+          ]
         },
         "leftArm": {
           "rotation": [
-            "82 + math.sin(query.anim_time * 360) * 2.0",
+            "6 + math.sin(query.anim_time * 360) * 1.5",
             0,
             -10
-          ],
-          "position": [0, -0.5, 1.5]
+          ]
         },
         "rightLeg": {
           "rotation": [
-            "78 + math.sin(query.anim_time * 360 + 90) * 1.5",
+            "2 + math.sin(query.anim_time * 360 + 90) * 1.2",
             0,
             -2
-          ],
-          "position": [-0.1, 8.3, 11.4]
+          ]
         },
         "leftLeg": {
           "rotation": [
-            "78 + math.sin(query.anim_time * 360 + 90) * 1.5",
+            "2 + math.sin(query.anim_time * 360 + 90) * 1.2",
             0,
             2
-          ],
-          "position": [0.1, 8.3, 11.4]
+          ]
         }
       }
     }
