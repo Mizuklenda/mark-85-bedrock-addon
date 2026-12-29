@@ -1,0 +1,36 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Mark 85 (imb) - Behavior Pack",
+    "description": "Armadura do Homem de Ferro Mark 85 consolidada no item imb:reator_arc com voo, resistência e propulsores via Script API.",
+    "uuid": "39cca2bd-d05a-4d02-873d-38127feef02f",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 21, 90]
+  },
+  "modules": [
+    {
+      "description": "Dados do addon Mark 85 (itens e receitas)",
+      "type": "data",
+      "uuid": "16e04ab4-b6f2-4f9d-b312-bc2ee793a700",
+      "version": [1, 0, 0]
+    },
+    {
+      "description": "Script de voo, resistência e propulsores (@minecraft/server)",
+      "type": "script",
+      "language": "javascript",
+      "uuid": "7b3ea0b5-b962-45b8-82e2-425c698ae6b3",
+      "version": [1, 0, 0],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "ab61ce0f-de00-4a44-9b03-941632e3ce7d",
+      "version": [1, 0, 0]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.0.0"
+    }
+  ]
+}

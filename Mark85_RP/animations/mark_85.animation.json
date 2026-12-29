@@ -1,0 +1,89 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.mark_85.idle": {
+      "loop": true,
+      "animation_length": 2.0,
+      "bones": {
+        "head": {
+          "rotation": [0, 0, 0],
+          "position": [0, 0, 0]
+        },
+        "body": {
+          "rotation": [0, 0, 0],
+          "position": [0, 0, 0]
+        },
+        "rightArm": {
+          "rotation": [
+            "math.sin(query.anim_time * 180) * 1.5",
+            0,
+            2.5
+          ],
+          "position": [0, 0, 0]
+        },
+        "leftArm": {
+          "rotation": [
+            "-math.sin(query.anim_time * 180) * 1.5",
+            0,
+            -2.5
+          ],
+          "position": [0, 0, 0]
+        },
+        "rightLeg": {
+          "rotation": [0, 0, 0],
+          "position": [0, 0, 0]
+        },
+        "leftLeg": {
+          "rotation": [0, 0, 0],
+          "position": [0, 0, 0]
+        }
+      }
+    },
+    "animation.mark_85.flying": {
+      "loop": true,
+      "animation_length": 1.0,
+      "bones": {
+        "head": {
+          "rotation": [-18, 0, 0],
+          "position": [0, 0.5, -0.5]
+        },
+        "body": {
+          "rotation": [72, 0, 0],
+          "position": [0, 0, 0]
+        },
+        "rightArm": {
+          "rotation": [
+            "82 + math.sin(query.anim_time * 360) * 2.0",
+            0,
+            10
+          ],
+          "position": [0, -0.5, 1.5]
+        },
+        "leftArm": {
+          "rotation": [
+            "82 + math.sin(query.anim_time * 360) * 2.0",
+            0,
+            -10
+          ],
+          "position": [0, -0.5, 1.5]
+        },
+        "rightLeg": {
+          "rotation": [
+            "78 + math.sin(query.anim_time * 360 + 90) * 1.5",
+            0,
+            -2
+          ],
+          "position": [-0.1, 8.3, 11.4]
+        },
+        "leftLeg": {
+          "rotation": [
+            "78 + math.sin(query.anim_time * 360 + 90) * 1.5",
+            0,
+            2
+          ],
+          "position": [0.1, 8.3, 11.4]
+        }
+      }
+    }
+  }
+}

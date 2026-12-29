@@ -1,0 +1,32 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.mark_85.flight": {
+      "initial_state": "idle",
+      "states": {
+        "idle": {
+          "animations": [
+            "idle"
+          ],
+          "blend_transition": 0.25,
+          "transitions": [
+            {
+              "flying": "query.is_gliding || (!query.is_on_ground && !query.is_in_water && !query.is_riding)"
+            }
+          ]
+        },
+        "flying": {
+          "animations": [
+            "flying"
+          ],
+          "blend_transition": 0.25,
+          "transitions": [
+            {
+              "idle": "!query.is_gliding && (query.is_on_ground || query.is_in_water || query.is_riding)"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
