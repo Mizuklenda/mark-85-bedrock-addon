@@ -4,7 +4,9 @@ Addon completo de Minecraft Bedrock consolidando a armadura do **Homem de Ferro 
 
 ## Download
 
-Baixe o arquivo **`Mark85_imb.mcaddon`** na aba [**Releases**](https://github.com/Mizuklenda/mark-85-bedrock-addon/releases/latest) e abra-o para importar automaticamente o Behavior Pack e o Resource Pack no Minecraft Bedrock.
+**[Clique aqui para baixar `Mark85_imb.mcaddon`](https://github.com/Mizuklenda/mark-85-bedrock-addon/raw/main/Mark85_imb.mcaddon)**
+
+Depois de baixar, abra o arquivo `Mark85_imb.mcaddon` para importar automaticamente o Behavior Pack e o Resource Pack no Minecraft Bedrock.
 
 ## Recursos
 
